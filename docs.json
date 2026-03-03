@@ -58,7 +58,9 @@
               "api/join",
               "api/state",
               "api/heartbeat",
-              "api/admin"
+              "api/admin",
+              "api/pairings",
+              "api/update-pairing"
             ]
           },
           {

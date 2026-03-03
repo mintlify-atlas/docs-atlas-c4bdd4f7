@@ -1,0 +1,199 @@
+---
+title: Update pairing
+description: Manually adjust participant pairings during an active session
+---
+
+## Endpoint
+
+```
+POST /api/activity/update-pairing
+```
+
+Allows instructors to manually change participant pairings during an active round. This endpoint intelligently handles partner swaps to maintain valid pairings.
+
+## Request
+
+<ParamField body="pairingId" type="integer" required>
+  The ID of the pairing to modify
+</ParamField>
+
+<ParamField body="newPartnerId" type="integer" required>
+  The ID of the participant to assign as the new partner
+</ParamField>
+
+### Example request
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-domain.vercel.app/api/activity/update-pairing \
+  -H "Content-Type: application/json" \
+  -d '{
+    "pairingId": 3,
+    "newPartnerId": 12
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('/api/activity/update-pairing', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    pairingId: 3,
+    newPartnerId: 12
+  })
+});
+const data = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-domain.vercel.app/api/activity/update-pairing',
+    json={
+        'pairingId': 3,
+        'newPartnerId': 12
+    }
+)
+data = response.json()
+```
+</CodeGroup>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  Indicates if the pairing was updated successfully
+</ResponseField>
+
+### Success response
+
+```json
+{
+  "success": true
+}
+```
+
+## Error responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+### Missing parameters (400)
+
+```json
+{
+  "error": "Pairing ID and new partner ID required"
+}
+```
+
+### Pairing not found (404)
+
+```json
+{
+  "error": "Pairing not found"
+}
+```
+
+### Method not allowed (405)
+
+```json
+{
+  "error": "Method not allowed"
+}
+```
+
+### Database error (500)
+
+```json
+{
+  "error": "Failed to update pairing"
+}
+```
+
+## How it works
+
+The endpoint implements intelligent partner swapping logic:
+
+### Scenario 1: Simple reassignment
+
+If the new partner is not currently paired with anyone:
+1. Update the pairing to assign the new partner
+2. The displaced partner becomes unpaired
+
+### Scenario 2: Partner swap
+
+If the new partner is already paired with someone else:
+1. Get the new partner's current pairing (e.g., Jack ↔ John)
+2. Place the displaced partner where the new partner was
+3. Assign the new partner to the original pairing
+
+**Example:**
+```
+Initial state:
+- Pairing 1: Alice ↔ Bob
+- Pairing 2: Jack ↔ John
+
+Request: Change Alice's partner to Jack (pairingId=1, newPartnerId=Jack)
+
+Result:
+- Pairing 1: Alice ↔ Jack
+- Pairing 2: Bob ↔ John
+```
+
+<Note>
+  This ensures that no participant is left completely unpaired when making manual adjustments.
+</Note>
+
+## Database operations
+
+The endpoint performs the following database operations:
+
+1. Fetch the current pairing by `pairingId`
+2. Check if `newPartnerId` is already in another pairing
+3. If yes, update both pairings (swap partners)
+4. If no, update only the target pairing
+
+All operations are within the same round (`round_number`).
+
+## Use cases
+
+- Correct accidental pairings
+- Accommodate specific student requests
+- Balance group dynamics
+- Handle language preferences or accessibility needs
+
+## Frontend implementation
+
+From the admin dashboard:
+
+```javascript
+const handleUpdatePairing = async (pairingId, newPartnerId) => {
+  try {
+    const res = await fetch("/api/activity/update-pairing", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pairingId, newPartnerId }),
+    });
+    const result = await res.json();
+    if (result.success) {
+      toast.success("Pairing updated");
+      refetchPairings();
+    } else {
+      toast.error(result.error || "Update failed");
+    }
+  } catch (error) {
+    toast.error("Network error");
+  }
+};
+```
+
+<Warning>
+  Manual pairing changes only affect the **current round**. When you advance to the next round using the "Switch Partners" action, the system creates new random pairings.
+</Warning>
+
+## Related endpoints
+
+- [Get Pairings](/api/pairings) - Fetch current round pairings
+- [Admin Actions](/api/admin) - Start activity and create initial pairings
+- [Get State](/api/state) - Check current round number

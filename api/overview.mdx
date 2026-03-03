@@ -30,6 +30,12 @@ https://your-domain.vercel.app/api/activity/
   <Card title="Admin Actions" icon="shield" href="/api/admin">
     Perform administrative actions (start, next, reset)
   </Card>
+  <Card title="Get Pairings" icon="users" href="/api/pairings">
+    Fetch current round participant pairings
+  </Card>
+  <Card title="Update Pairing" icon="arrow-right-arrow-left" href="/api/update-pairing">
+    Manually adjust participant pairings
+  </Card>
 </CardGroup>
 
 ## Authentication
@@ -79,6 +85,8 @@ The following endpoints do not require authentication:
 - `/api/activity/join` - Join the activity
 - `/api/activity/state` - Get activity state
 - `/api/activity/heartbeat` - Send heartbeat
+- `/api/activity/pairings` - Get current pairings
+- `/api/activity/update-pairing` - Update participant pairing
 
 <Note>
   Admin password defaults to `admin123` if `ADMIN_PASSWORD` environment variable is not set.

@@ -1,0 +1,147 @@
+---
+title: Get pairings
+description: Fetch current round participant pairings for the active session
+---
+
+## Endpoint
+
+```
+GET /api/activity/pairings
+```
+
+Retrieves all participant pairings for the current round when an activity is active.
+
+## Request
+
+No parameters required.
+
+### Example request
+
+<CodeGroup>
+```bash cURL
+curl https://your-domain.vercel.app/api/activity/pairings
+```
+
+```javascript JavaScript
+const response = await fetch('/api/activity/pairings');
+const data = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.get('https://your-domain.vercel.app/api/activity/pairings')
+data = response.json()
+```
+</CodeGroup>
+
+## Response
+
+<ResponseField name="pairings" type="array">
+  Array of pairing objects for the current round
+  
+  <Expandable title="properties">
+    <ResponseField name="id" type="integer">
+      Unique pairing identifier
+    </ResponseField>
+    
+    <ResponseField name="round_number" type="integer">
+      The round number for this pairing
+    </ResponseField>
+    
+    <ResponseField name="participant_a_id" type="integer">
+      First participant's ID
+    </ResponseField>
+    
+    <ResponseField name="participant_b_id" type="integer">
+      Second participant's ID
+    </ResponseField>
+    
+    <ResponseField name="participant_a_name" type="string">
+      First participant's name
+    </ResponseField>
+    
+    <ResponseField name="participant_b_name" type="string">
+      Second participant's name
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Success response (active session)
+
+```json
+{
+  "pairings": [
+    {
+      "id": 1,
+      "round_number": 2,
+      "participant_a_id": 5,
+      "participant_b_id": 8,
+      "participant_a_name": "Alice",
+      "participant_b_name": "Bob"
+    },
+    {
+      "id": 2,
+      "round_number": 2,
+      "participant_a_id": 12,
+      "participant_b_id": 15,
+      "participant_a_name": "Charlie",
+      "participant_b_name": "Diana"
+    }
+  ]
+}
+```
+
+### Success response (inactive session)
+
+If the activity is not active, an empty pairings array is returned:
+
+```json
+{
+  "pairings": []
+}
+```
+
+## Error responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+### Method not allowed (405)
+
+```json
+{
+  "error": "Method not allowed"
+}
+```
+
+### Database error (500)
+
+```json
+{
+  "error": "Failed to fetch pairings"
+}
+```
+
+## Usage notes
+
+<Note>
+  This endpoint only returns pairings for the **current round** when the activity is active.
+</Note>
+
+<Info>
+  The endpoint performs a JOIN query to include participant names, making it easy to display pairing information in the admin dashboard.
+</Info>
+
+## Use cases
+
+- Admin dashboard displaying current pairings
+- Monitoring which participants are paired together
+- Verifying pairing assignments before manual adjustments
+
+## Related endpoints
+
+- [Get State](/api/state) - Check if activity is active
+- [Update Pairing](/api/update-pairing) - Manually adjust participant pairings
+- [Admin Actions](/api/admin) - Start activity and create pairings
