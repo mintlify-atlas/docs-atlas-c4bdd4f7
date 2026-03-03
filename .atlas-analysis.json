@@ -1,0 +1,79 @@
+{
+  "projectType": "saas",
+  "projectName": "Schizophrenia Seminar",
+  "projectDescription": "Interactive psychology experiment platform for schizophrenia education with live pairing activities and educational resources",
+  "theme": "almond",
+  "primaryColor": "#7C3AED",
+  "lightColor": "#A78BFA",
+  "darkColor": "#5B21B6",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/live-activity",
+              "features/learning-modules",
+              "features/admin-controls"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/student-guide",
+              "guides/instructor-guide",
+              "guides/deployment"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/overview",
+              "api/join",
+              "api/state",
+              "api/heartbeat",
+              "api/admin"
+            ]
+          },
+          {
+            "group": "Database",
+            "pages": [
+              "api/database-schema"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Live pairing activity system with real-time updates",
+    "Educational modules covering DSM-5 criteria, case studies, and treatments",
+    "Admin dashboard with QR code generation for easy student access",
+    "Real-time participant tracking and heartbeat monitoring",
+    "Flexible partner rotation system for social experiments",
+    "PostgreSQL-backed state management with Neon Database"
+  ],
+  "publicApiSurface": [
+    "POST /api/activity/join - Join activity as participant",
+    "GET /api/activity/state - Get current activity state",
+    "POST /api/activity/heartbeat - Update participant heartbeat",
+    "POST /api/activity/admin - Admin actions (start/next/reset)",
+    "POST /api/activity/auth - Admin authentication",
+    "GET /api/activity/pairings - Get current round pairings",
+    "POST /api/activity/update-pairing - Manually update participant pairing"
+  ]
+}
