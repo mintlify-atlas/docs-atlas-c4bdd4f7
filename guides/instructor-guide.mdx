@@ -1,0 +1,513 @@
+---
+title: Instructor guide
+description: Comprehensive guide for instructors running and managing live activities
+---
+
+## Overview
+
+This guide provides complete instructions for instructors using the Schizophrenia Seminar platform to run live activities and manage student learning experiences.
+
+## Pre-session preparation
+
+Before your class session, ensure you have:
+
+<Steps>
+  <Step title="Admin credentials">
+    Obtain the admin password from your platform administrator or environment variables.
+    
+    <Info>
+      The password is set via the `ADMIN_PASSWORD` environment variable during deployment.
+    </Info>
+  </Step>
+  
+  <Step title="Projection setup">
+    Set up a projector or large screen for displaying the QR code to students.
+  </Step>
+  
+  <Step title="WiFi access">
+    Ensure students have access to WiFi or mobile data to join the activity.
+  </Step>
+  
+  <Step title="Timing plan">
+    Decide how long each round will last (typically 3-5 minutes per conversation).
+  </Step>
+</Steps>
+
+## Accessing the admin dashboard
+
+<Steps>
+  <Step title="Navigate to admin">
+    Go to the platform homepage and click **Instructor Access** at the bottom, or navigate directly to `/admin`.
+  </Step>
+  
+  <Step title="Enter password">
+    Enter the admin password in the login form.
+    
+    <Tip>
+      Click the eye icon to show/hide the password as you type.
+    </Tip>
+    
+    Click **Sign In** to authenticate.
+  </Step>
+  
+  <Step title="Confirm access">
+    You'll see a "Welcome, Admin!" message and be taken to the dashboard.
+    
+    <Note>
+      Your authentication persists for the browser session, so you won't need to log in again if you refresh the page.
+    </Note>
+  </Step>
+</Steps>
+
+## Running a live activity
+
+### Step 1: Display the QR code
+
+The admin dashboard shows a QR code linking to the activity join page.
+
+<Steps>
+  <Step title="Locate the QR code section">
+    At the top of the dashboard, you'll see a "Join Activity" card with the QR code.
+  </Step>
+  
+  <Step title="Enable fullscreen mode">
+    Click the **Fullscreen** button to display the QR code in a large, scannable format.
+    
+    ```jsx
+    <button onClick={() => setShowFullscreenQR(true)}>
+      <Maximize2 className="w-4 h-4" />
+      <span>Fullscreen</span>
+    </button>
+    ```
+    
+    The QR code will appear against a dark background at 400px size.
+  </Step>
+  
+  <Step title="Project to students">
+    Display your screen on the projector so students can scan the code with their phones.
+    
+    <Tip>
+      Also verbally share the URL (shown below the QR code) for students who prefer to type it manually.
+    </Tip>
+  </Step>
+  
+  <Step title="Exit fullscreen">
+    Click anywhere outside the QR code or press ESC to return to the dashboard.
+  </Step>
+</Steps>
+
+### Step 2: Monitor participants joining
+
+As students scan the QR code and enter their names, they'll appear in the "Lobby" section.
+
+**What you'll see:**
+- Real-time participant count in the header
+- "Participants" number in the Session Status card
+- Full list of names in the Lobby section
+- Green pulsing indicator next to each participant (showing they're connected)
+
+```jsx
+<div className="flex items-center justify-between bg-green-50 border border-green-200 p-3 rounded-xl">
+  <span className="text-black text-sm font-medium">
+    {p.name}
+  </span>
+  <div className="w-2 h-2 bg-[#10B981] rounded-full pulse-glow" />
+</div>
+```
+
+<Info>
+  The list updates every 2 seconds, so new participants appear almost immediately after joining.
+</Info>
+
+### Step 3: Start the activity
+
+Once you have at least 2 participants:
+
+<Steps>
+  <Step title="Verify participant count">
+    Check that the participant count shows at least 2 students.
+    
+    <Warning>
+      The **Start Activity** button will be disabled if fewer than 2 participants have joined.
+    </Warning>
+  </Step>
+  
+  <Step title="Click Start Activity">
+    In the Controls section, click the **Start Activity** button.
+    
+    The button will show a loading state while pairings are created.
+  </Step>
+  
+  <Step title="Confirm activity started">
+    The dashboard will update to show:
+    - Activity status changes from "Standby" to "Active" (green)
+    - Round number changes to 1
+    - Current topic is displayed
+    - Current Pairings section appears
+    
+    Students' screens will automatically update to show their partners and topic.
+  </Step>
+</Steps>
+
+**What happens behind the scenes:**
+
+1. All active participants are retrieved from the database
+2. The participant list is shuffled using Fisher-Yates algorithm
+3. Participants are paired sequentially
+4. If there's an odd number, the last person is paired with a random participant (creating a group of 3)
+5. The first conversation topic is assigned
+6. All pairings are saved to the database
+
+### Step 4: Facilitate the conversation
+
+<Steps>
+  <Step title="Give instructions">
+    Tell students to find their assigned partner (shown on their screen) and discuss the provided topic.
+  </Step>
+  
+  <Step title="Set a timer">
+    Typically 3-5 minutes per round works well. Monitor the room for engagement.
+  </Step>
+  
+  <Step title="Observe dynamics">
+    Use this time to observe student interactions and take notes on diagnostic challenges demonstrated.
+  </Step>
+</Steps>
+
+### Step 5: Switch partners
+
+When you're ready to move to the next round:
+
+<Steps>
+  <Step title="Click Switch Partners">
+    In the Controls section, click the green **Switch Partners** button.
+    
+    ```jsx
+    <button onClick={() => handleAction("next")}>
+      <FastForward className="w-5 h-5" />
+      <span>Switch Partners</span>
+    </button>
+    ```
+  </Step>
+  
+  <Step title="Confirm round advancement">
+    The dashboard will update to show:
+    - Round number incremented
+    - New conversation topic
+    - New pairings in the Current Pairings section
+    
+    Student screens update within 3 seconds with new partner information.
+  </Step>
+  
+  <Step title="Repeat">
+    Continue facilitating conversations and switching partners as many times as desired.
+  </Step>
+</Steps>
+
+## Managing pairings
+
+### Viewing current pairings
+
+When an activity is active, the dashboard displays all current pairings:
+
+```
+┌─────────────────────────────────────┐
+│  Current Pairings         Round 2   │
+├─────────────────────────────────────┤
+│  Alex ↔ Sara           [Change]     │
+│  Mike ↔ Jordan         [Change]     │
+│  Emma ↔ Chris          [Change]     │
+└─────────────────────────────────────┘
+```
+
+Each pairing shows:
+- Participant A name (purple background)
+- Participant B name (green background)
+- Change button to manually adjust
+
+### Manually adjusting pairings
+
+If you need to change a pairing (e.g., due to absences, late arrivals, or student requests):
+
+<Steps>
+  <Step title="Click Change">
+    Click the **Change** button next to the pairing you want to modify.
+  </Step>
+  
+  <Step title="Select new partner">
+    A list of all other participants appears. Click the name of the new partner.
+    
+    The current partner is highlighted in green with "(current)" label.
+  </Step>
+  
+  <Step title="Confirm update">
+    The pairing updates immediately. Both students' screens will show the new partner within 3 seconds.
+    
+    <Info>
+      You'll see a "Pairing updated" success message.
+    </Info>
+  </Step>
+  
+  <Step title="Cancel if needed">
+    Click **Cancel** at the bottom to exit edit mode without making changes.
+  </Step>
+</Steps>
+
+**Example use cases:**
+- A student arrives late and needs to be paired
+- A student is absent and their partner needs reassignment
+- Students request to be (or not be) paired together
+- Balancing group sizes when there's an odd number
+
+## Session management actions
+
+The admin dashboard provides four control actions:
+
+### Start Activity
+
+**When to use:** At the beginning of a session to initiate Round 1
+
+**What it does:**
+- Creates initial random pairings
+- Sets round number to 1
+- Assigns the first conversation topic
+- Changes activity status to "Active"
+
+**Requirements:** At least 2 participants must be in the lobby
+
+### Switch Partners
+
+**When to use:** During an active session to move to the next round
+
+**What it does:**
+- Increments round number
+- Creates new random pairings (avoiding recent partners when possible)
+- Assigns the next conversation topic
+- Maintains activity status as "Active"
+
+**Requirements:** Activity must already be active
+
+### Clear Participants
+
+**When to use:** Between sessions or when you want to remove all students without resetting round data
+
+**What it does:**
+- Deletes all participants from the database
+- Removes current round pairings
+- Preserves activity state and round number
+- Keeps activity in "Active" or "Standby" state
+
+**Confirmation prompt:**
+```
+Clear all participants?
+
+This will remove all current participants from the lobby.
+The activity state and round number will remain.
+
+Participants will need to re-join.
+```
+
+<Warning>
+  Students will see a notification and need to re-register if they refresh their page.
+</Warning>
+
+### Full Reset
+
+**When to use:** At the end of a class session or to completely start over
+
+**What it does:**
+- Stops the activity (sets status to "Standby")
+- Deletes all participants
+- Deletes all pairings from all rounds
+- Resets round number to 0
+- Clears current topic
+
+**Confirmation prompt:**
+```
+⚠️ FULL RESET - This will:
+
+• Stop the activity
+• Delete ALL participants
+• Delete ALL pairings
+• Reset round to 0
+
+Note: Participants may still have cached data in their browsers.
+They should refresh or click 'Reset' on their page.
+
+Are you sure?
+```
+
+<Warning>
+  This action cannot be undone. All session data will be permanently deleted.
+</Warning>
+
+## Conversation topics
+
+The platform cycles through six predefined conversation topics:
+
+1. "Who in this class would you want as your teammate through a zombie apocalypse?"
+2. "If you could go back and redo your childhood, would you? What would you change?"
+3. "If a behaviour you considered completely normal was actually listed as a symptom of a mental disorder, would that change your perspective of the behaviour or the diagnosis?"
+4. "Would you rather lose all your memories or never be able to make new ones?"
+5. "If someone steals out of necessity rather than greed, should they still be punished the same way?"
+6. "If aliens invaded the Earth and we needed to nominate one person from our class to negotiate with them, who would that be?"
+
+<Info>
+  Topics are assigned sequentially based on round number. After topic 6, the cycle repeats starting with topic 1.
+</Info>
+
+### Customizing topics
+
+To modify the conversation topics:
+
+<Steps>
+  <Step title="Locate the admin API file">
+    Open `/api/activity/admin.js` in your code editor.
+  </Step>
+  
+  <Step title="Find the TOPICS array">
+    ```javascript
+    const TOPICS = [
+      "Who in this class would you want as your teammate through a zombie apocalypse?",
+      "If you could go back and redo your childhood, would you? What would you change?",
+      // ... more topics
+    ];
+    ```
+  </Step>
+  
+  <Step title="Edit or add topics">
+    Modify existing topics or add new ones to the array. Maintain the array structure.
+  </Step>
+  
+  <Step title="Deploy changes">
+    Redeploy the application for changes to take effect.
+  </Step>
+</Steps>
+
+## Troubleshooting common issues
+
+### Student can't scan QR code
+
+**Solutions:**
+- Increase QR code size by using fullscreen mode
+- Verbally share the URL for manual entry
+- Check that the projector image is clear and in focus
+- Ensure adequate lighting (too dim or too bright affects scanning)
+
+### Student not appearing in lobby
+
+**Check:**
+- Did they successfully enter their name and click "Enter Lobby"?
+- Are they connected to WiFi or mobile data?
+- Is their browser blocking the connection?
+- Try having them refresh the page and rejoin
+
+### Pairings not updating on student screens
+
+**Solutions:**
+- Wait up to 3 seconds for the polling interval
+- Have students refresh their page
+- Check that the activity is in "Active" state
+- Verify students are sending heartbeats (green indicators in admin)
+
+### Odd number of participants
+
+**Behavior:**
+The system automatically creates a group of 3 by pairing the last participant with a random existing participant.
+
+**Handling:**
+- Inform the class that one group will have 3 people
+- All three should participate together
+- Alternatively, use "Change" to manually adjust pairings
+
+### Student joined after activity started
+
+**Solutions:**
+- The student will enter the lobby but won't have a partner in the current round
+- Click **Switch Partners** to advance to the next round
+- The late arrival will be included in new pairings
+- Alternatively, use "Change" to manually add them to an existing pair
+
+### Database connection errors
+
+**Check:**
+- Verify `DATABASE_URL` environment variable is set correctly
+- Ensure Neon database is running and accessible
+- Check network connectivity
+- Review deployment logs for detailed error messages
+
+## Best practices
+
+### Before class
+
+- Test the QR code scanning with your own device
+- Verify admin password access
+- Check projector setup and visibility
+- Plan approximate timing for each round
+
+### During class
+
+- Start with a brief explanation of the activity's purpose
+- Demonstrate how to scan the QR code
+- Monitor the lobby to ensure all students join successfully
+- Give clear time warnings before switching partners
+- Observe student conversations for teaching moments
+
+### After class
+
+- Click **Full Reset** to clear all data for the next session
+- Consider exporting participant data if needed for attendance
+- Review what worked well and what could be improved
+
+## Pedagogical applications
+
+The live activity serves multiple learning objectives:
+
+### Demonstrating diagnostic challenges
+
+- Shows how normal behaviors can resemble diagnostic criteria
+- Illustrates subjectivity in psychiatric assessment
+- Highlights cultural and contextual factors in diagnosis
+
+### Connecting to research
+
+After the activity, connect student experiences to:
+
+- **Rosenhan (1973)** - How normal behaviors were pathologized in psychiatric settings
+- **Copeland (1971)** - Cultural differences in diagnostic interpretation
+
+### Discussion prompts
+
+After completing several rounds, facilitate discussion:
+
+- "Did any conversations feel 'abnormal' even though you were just chatting with classmates?"
+- "How might observer bias affect diagnosis if a psychiatrist believed you had schizophrenia?"
+- "What role do schemas and heuristics play in forming diagnostic impressions?"
+- "How does this relate to the DSM-5 criteria we studied?"
+
+## Data privacy
+
+The platform collects minimal data:
+
+- **Stored:** Student names, participant IDs, session IDs, timestamps
+- **Not stored:** Personal information, device data, IP addresses
+- **Retention:** Data is deleted when you perform a Full Reset
+- **Visibility:** Only you (as admin) can see all participants; students see each other's names
+
+<Tip>
+  Inform students about data collection at the beginning of the activity to maintain transparency.
+</Tip>
+
+## Technical specifications
+
+For technical administrators:
+
+- **Polling interval (students):** 3 seconds
+- **Polling interval (admin):** 2 seconds
+- **Heartbeat interval:** 15 seconds
+- **Participant timeout:** 5 minutes of inactivity
+- **Database:** Neon serverless PostgreSQL
+- **Backend:** Vercel serverless functions
+- **Frontend:** React with TanStack Query
+
+See the [deployment guide](/guides/deployment) for setup instructions.

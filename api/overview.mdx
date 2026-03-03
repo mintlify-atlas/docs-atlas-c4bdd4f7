@@ -1,0 +1,129 @@
+---
+title: API Overview
+description: Overview of the Schizophrenia Seminar API endpoints, authentication, and base URL patterns
+---
+
+## Introduction
+
+The Schizophrenia Seminar API provides serverless endpoints for managing live activities, participants, and pairing sessions. The API is built on Vercel serverless functions and uses Neon PostgreSQL for data persistence.
+
+## Base URL
+
+All API endpoints are available under the `/api/activity/` path:
+
+```
+https://your-domain.vercel.app/api/activity/
+```
+
+## Available Endpoints
+
+<CardGroup cols={2}>
+  <Card title="Join Activity" icon="user-plus" href="/api/join">
+    Register a participant in the activity session
+  </Card>
+  <Card title="Get State" icon="chart-line" href="/api/state">
+    Retrieve current activity state and participants
+  </Card>
+  <Card title="Heartbeat" icon="heart-pulse" href="/api/heartbeat">
+    Maintain participant presence in the session
+  </Card>
+  <Card title="Admin Actions" icon="shield" href="/api/admin">
+    Perform administrative actions (start, next, reset)
+  </Card>
+</CardGroup>
+
+## Authentication
+
+### Admin Endpoints
+
+The `/api/activity/admin` endpoint requires admin authentication. To authenticate:
+
+1. First, call the `/api/activity/auth` endpoint with your admin password
+2. Use the admin password configured in the `ADMIN_PASSWORD` environment variable
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-domain.vercel.app/api/activity/auth \
+  -H "Content-Type: application/json" \
+  -d '{"password": "your_admin_password"}'
+```
+
+```javascript JavaScript
+const response = await fetch('/api/activity/auth', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ password: 'your_admin_password' })
+});
+const data = await response.json();
+```
+</CodeGroup>
+
+**Success Response:**
+```json
+{
+  "success": true
+}
+```
+
+**Error Response:**
+```json
+{
+  "success": false,
+  "error": "Invalid password"
+}
+```
+
+### Public Endpoints
+
+The following endpoints do not require authentication:
+- `/api/activity/join` - Join the activity
+- `/api/activity/state` - Get activity state
+- `/api/activity/heartbeat` - Send heartbeat
+
+<Note>
+  Admin password defaults to `admin123` if `ADMIN_PASSWORD` environment variable is not set.
+</Note>
+
+## Environment Variables
+
+The API requires the following environment variables:
+
+<ParamField path="DATABASE_URL" type="string" required>
+  Neon PostgreSQL connection string
+</ParamField>
+
+<ParamField path="ADMIN_PASSWORD" type="string">
+  Password for admin authentication. Defaults to `admin123` if not set.
+</ParamField>
+
+## Error Handling
+
+All endpoints follow a consistent error response format:
+
+```json
+{
+  "error": "Error message describing what went wrong"
+}
+```
+
+Common HTTP status codes:
+- `200` - Success
+- `400` - Bad Request (missing or invalid parameters)
+- `401` - Unauthorized (invalid admin password)
+- `405` - Method Not Allowed (incorrect HTTP method)
+- `500` - Internal Server Error (database or server issues)
+
+## Rate Limiting
+
+There are no explicit rate limits, but serverless functions have execution time limits imposed by Vercel.
+
+## Response Format
+
+All successful responses return JSON with a `success` field and relevant data:
+
+```json
+{
+  "success": true,
+  "...additionalFields": "..."
+}
+```

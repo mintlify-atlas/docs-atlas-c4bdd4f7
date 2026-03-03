@@ -1,0 +1,145 @@
+---
+title: Join Activity
+description: Register a participant in the activity session
+---
+
+## Endpoint
+
+```
+POST /api/activity/join
+```
+
+Registers a participant in the activity session. If a participant with the same `sessionId` already exists, their name and `last_seen` timestamp are updated instead of creating a new participant.
+
+## Request Body
+
+<ParamField path="name" type="string" required>
+  The participant's name. Cannot be empty or contain only whitespace.
+</ParamField>
+
+<ParamField path="sessionId" type="string" required>
+  Unique session identifier for the participant. Used to identify and update existing participants.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  Indicates whether the operation was successful
+</ResponseField>
+
+<ResponseField name="participantId" type="number">
+  The unique ID of the participant. This ID is used for subsequent API calls like heartbeat and state retrieval.
+</ResponseField>
+
+## Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-domain.vercel.app/api/activity/join \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "sessionId": "abc123xyz"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('/api/activity/join', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    name: 'John Doe',
+    sessionId: 'abc123xyz'
+  })
+});
+const data = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.post(
+  'https://your-domain.vercel.app/api/activity/join',
+  json={
+    'name': 'John Doe',
+    'sessionId': 'abc123xyz'
+  }
+)
+data = response.json()
+```
+</CodeGroup>
+
+## Example Response
+
+```json
+{
+  "success": true,
+  "participantId": 42
+}
+```
+
+## Error Responses
+
+<Expandable title="400 Bad Request - Missing Parameters">
+```json
+{
+  "error": "Name and Session ID are required"
+}
+```
+Returned when either `name` or `sessionId` is missing from the request body.
+</Expandable>
+
+<Expandable title="400 Bad Request - Empty Name">
+```json
+{
+  "error": "Name cannot be empty"
+}
+```
+Returned when the `name` field is empty or contains only whitespace after trimming.
+</Expandable>
+
+<Expandable title="405 Method Not Allowed">
+```json
+{
+  "error": "Method not allowed"
+}
+```
+Returned when using HTTP methods other than POST.
+</Expandable>
+
+<Expandable title="500 Internal Server Error - Database Not Configured">
+```json
+{
+  "error": "Database not configured"
+}
+```
+Returned when the `DATABASE_URL` environment variable is not set.
+</Expandable>
+
+<Expandable title="500 Internal Server Error - Join Failed">
+```json
+{
+  "error": "Failed to join activity"
+}
+```
+Returned when a database error occurs during the join operation.
+</Expandable>
+
+## Behavior Notes
+
+<Note>
+  **Duplicate Sessions**: If a participant with the same `sessionId` already exists in the database, the endpoint will update their name and `last_seen` timestamp instead of creating a new participant. The existing `participantId` is returned.
+</Note>
+
+<Warning>
+  The `name` field is automatically trimmed of leading and trailing whitespace. Ensure your client handles this appropriately if exact spacing is important.
+</Warning>
+
+## Database Impact
+
+This endpoint performs one of the following operations:
+
+1. **New Participant**: Inserts a new row into the `participants` table
+2. **Existing Participant**: Updates the `name` and `last_seen` fields for the matching `session_id`
+
+The `last_seen` timestamp is set to `CURRENT_TIMESTAMP` in both cases.

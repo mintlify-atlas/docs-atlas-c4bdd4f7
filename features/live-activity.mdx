@@ -1,0 +1,316 @@
+---
+title: Live activity system
+description: Real-time pairing activities for social experiments and diagnostic exercises
+---
+
+## Overview
+
+The live activity system enables real-time participant pairing for socialization experiments and diagnostic exercises. Students join through QR codes, are randomly paired with partners, and engage in structured conversations designed to explore diagnostic criteria.
+
+## How it works
+
+### Participant registration
+
+Students join by scanning a QR code that directs them to `/activity`. They enter their name and receive a unique participant ID stored in localStorage:
+
+```javascript
+const handleJoin = async (e) => {
+  e.preventDefault();
+  const res = await fetch("/api/activity/join", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: name.trim(), sessionId }),
+  });
+  const result = await res.json();
+  if (result.success) {
+    setParticipantId(result.participantId);
+    localStorage.setItem("psych_participant_id", result.participantId);
+    localStorage.setItem("psych_participant_name", name.trim());
+  }
+};
+```
+
+### Session management
+
+Each device receives a unique session ID on first visit:
+
+```javascript
+let sId = localStorage.getItem("psych_session_id");
+if (!sId) {
+  sId = Math.random().toString(36).substring(7);
+  localStorage.setItem("psych_session_id", sId);
+}
+```
+
+<Info>
+  Session IDs prevent duplicate registrations from the same device while allowing participants to refresh without losing their spot.
+</Info>
+
+### Heartbeat mechanism
+
+Participants send heartbeat signals every 15 seconds to indicate they're still active:
+
+```javascript
+useEffect(() => {
+  if (!participantId) return;
+  
+  const interval = setInterval(() => {
+    fetch("/api/activity/heartbeat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ participantId }),
+    }).catch(console.error);
+  }, 15000);
+  
+  return () => clearInterval(interval);
+}, [participantId]);
+```
+
+<Tip>
+  The system considers participants active if their last heartbeat was within 5 minutes, providing a buffer for temporary connectivity issues.
+</Tip>
+
+## Pairing algorithm
+
+When the instructor starts an activity or switches partners, the system:
+
+<Steps>
+  <Step title="Fetch active participants">
+    Retrieves all participants who sent a heartbeat within the last 5 minutes:
+    
+    ```sql
+    SELECT id FROM participants 
+    WHERE last_seen > CURRENT_TIMESTAMP - INTERVAL '5 minutes'
+    ```
+  </Step>
+  
+  <Step title="Shuffle participants">
+    Uses the Fisher-Yates shuffle algorithm to randomize the participant list:
+    
+    ```javascript
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+    ```
+  </Step>
+  
+  <Step title="Create pairs">
+    Pairs participants sequentially from the shuffled list:
+    
+    ```javascript
+    for (let i = 0; i < shuffled.length - 1; i += 2) {
+      pairingValues.push({
+        round_number: nextRound,
+        participant_a_id: shuffled[i].id,
+        participant_b_id: shuffled[i + 1].id,
+        topic: newTopic,
+      });
+    }
+    ```
+  </Step>
+  
+  <Step title="Handle odd participants">
+    If there's an odd number of participants, the last person is paired with a random participant, creating a group of three:
+    
+    ```javascript
+    if (shuffled.length % 2 !== 0) {
+      const lastPerson = shuffled[shuffled.length - 1];
+      const randomPartner = shuffled[Math.floor(Math.random() * (shuffled.length - 1))];
+      pairingValues.push({
+        round_number: nextRound,
+        participant_a_id: lastPerson.id,
+        participant_b_id: randomPartner.id,
+        topic: newTopic,
+      });
+    }
+    ```
+  </Step>
+</Steps>
+
+## Conversation topics
+
+The system rotates through a predefined list of conversation topics designed to stimulate discussion and demonstrate diagnostic challenges:
+
+```javascript
+const TOPICS = [
+  "Who in this class would you want as your teammate through a zombie apocalypse?",
+  "If you could go back and redo your childhood, would you? What would you change?",
+  "If a behaviour you considered completely normal was actually listed as a symptom of a mental disorder, would that change your perspective of the behaviour or the diagnosis?",
+  "Would you rather lose all your memories or never be able to make new ones?",
+  "If someone steals out of necessity rather than greed, should they still be punished the same way?",
+  "If aliens invaded the Earth and we needed to nominate one person from our class to negotiate with them, who would that be?",
+];
+
+function topicForRound(roundNumber) {
+  const index = (roundNumber - 1) % TOPICS.length;
+  return TOPICS[index];
+}
+```
+
+<Note>
+  Topics are assigned sequentially based on round number. After all topics are used, the cycle repeats.
+</Note>
+
+## Real-time synchronization
+
+### Student polling
+
+Students poll the server every 3 seconds for activity state updates:
+
+```javascript
+const { data, refetch } = useQuery({
+  queryKey: ["activityState", participantId],
+  queryFn: async () => {
+    const url = participantId
+      ? `/api/activity/state?participantId=${participantId}`
+      : "/api/activity/state";
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Failed to fetch state");
+    const data = await res.json();
+    return data;
+  },
+  refetchInterval: 3000,
+  enabled: true,
+});
+```
+
+### Admin polling
+
+The admin dashboard polls every 2 seconds for faster updates:
+
+```javascript
+const { data, refetch } = useQuery({
+  queryKey: ["adminState"],
+  queryFn: async () => {
+    const res = await fetch("/api/activity/state");
+    if (!res.ok) throw new Error("Failed to fetch state");
+    return res.json();
+  },
+  refetchInterval: 2000,
+  enabled: isAuthenticated,
+});
+```
+
+<Warning>
+  The polling approach works well for classroom sizes (typically 20-30 students). For larger deployments, consider implementing WebSocket-based real-time updates.
+</Warning>
+
+## Student experience
+
+### Lobby state
+
+While waiting for the instructor to start the activity, students see:
+
+- "Waiting for Instructor" message
+- Grid of all participants currently in the lobby
+- Their own name highlighted in purple
+- Live participant count in the header
+
+### Active state
+
+Once the activity starts, the student view updates to show:
+
+- Current round number in a prominent card
+- Partner's name or "Awaiting Assignment" if not paired
+- Conversation topic in a highlighted box
+- List of all participants with their own name highlighted
+
+```jsx
+<h2 className="text-black text-3xl font-bold">
+  {pairing ? pairing.partner_name : "Awaiting Assignment"}
+</h2>
+
+<p className="text-black text-lg font-medium leading-relaxed">
+  {pairing?.topic || "Introduce yourselves"}
+</p>
+```
+
+## Manual pairing adjustments
+
+Instructors can manually change pairings after they're assigned:
+
+```javascript
+const handleUpdatePairing = async (pairingId, newPartnerId) => {
+  const res = await fetch("/api/activity/update-pairing", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pairingId, newPartnerId }),
+  });
+  const result = await res.json();
+  if (result.success) {
+    toast.success("Pairing updated");
+    refetchPairings();
+    setEditingPairing(null);
+  }
+};
+```
+
+This allows instructors to:
+- Fix incorrect pairings
+- Accommodate late arrivals
+- Handle participant requests
+- Manage group dynamics
+
+## Database schema
+
+The activity system uses three main tables:
+
+### Participants table
+
+```sql
+CREATE TABLE IF NOT EXISTS participants (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  session_id TEXT,
+  last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+```
+
+### Activity state table
+
+```sql
+CREATE TABLE IF NOT EXISTS activity_state (
+  id INTEGER PRIMARY KEY DEFAULT 1,
+  is_active BOOLEAN DEFAULT false,
+  current_round INTEGER DEFAULT 0,
+  current_topic TEXT,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+```
+
+### Pairings table
+
+```sql
+CREATE TABLE IF NOT EXISTS pairings (
+  id SERIAL PRIMARY KEY,
+  round_number INTEGER NOT NULL,
+  participant_a_id INTEGER REFERENCES participants(id) ON DELETE CASCADE,
+  participant_b_id INTEGER REFERENCES participants(id) ON DELETE CASCADE,
+  topic TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+```
+
+## Session reset handling
+
+When an instructor performs a full reset, students are automatically notified:
+
+```javascript
+if (participantId && data.participants) {
+  const userExists = data.participants.some(p => p.id == participantId);
+  if (!userExists) {
+    localStorage.removeItem("psych_participant_id");
+    localStorage.removeItem("psych_participant_name");
+    setParticipantId(null);
+    setName("");
+    toast.info("Session has been reset. Please re-register.");
+  }
+}
+```
+
+This ensures students don't remain in an invalid state after the instructor clears all participants.

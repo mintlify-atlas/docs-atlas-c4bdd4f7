@@ -1,0 +1,252 @@
+---
+title: Admin Actions
+description: Perform administrative actions to control the activity flow
+---
+
+## Endpoint
+
+```
+POST /api/activity/admin
+```
+
+Performs administrative actions to manage the activity lifecycle. This endpoint allows starting new rounds, progressing to the next round, resetting all data, or clearing participants.
+
+<Warning>
+  This endpoint should be protected with authentication in production. See [API Overview](/api/overview#authentication) for authentication details.
+</Warning>
+
+## Request Body
+
+<ParamField path="action" type="string" required>
+  The administrative action to perform. Valid values:
+  - `start` - Start the first round or restart activity
+  - `next` - Advance to the next round
+  - `reset` - Reset all activity data (participants, pairings, and state)
+  - `clear-participants` - Clear all participants and current round pairings
+</ParamField>
+
+## Response
+
+The response varies based on the action:
+
+### For `start` and `next` actions:
+
+<ResponseField name="success" type="boolean">
+  Always `true` when the action succeeds
+</ResponseField>
+
+<ResponseField name="round" type="number">
+  The new round number
+</ResponseField>
+
+<ResponseField name="topic" type="string">
+  The discussion topic assigned to this round
+</ResponseField>
+
+<ResponseField name="pairingCount" type="number">
+  Number of pairings created for this round
+</ResponseField>
+
+### For `reset` and `clear-participants` actions:
+
+<ResponseField name="success" type="boolean">
+  Always `true` when the action succeeds
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Confirmation message describing what was reset
+</ResponseField>
+
+## Example Requests
+
+<CodeGroup>
+```bash Start Activity
+curl -X POST https://your-domain.vercel.app/api/activity/admin \
+  -H "Content-Type: application/json" \
+  -d '{"action": "start"}'
+```
+
+```bash Next Round
+curl -X POST https://your-domain.vercel.app/api/activity/admin \
+  -H "Content-Type: application/json" \
+  -d '{"action": "next"}'
+```
+
+```bash Reset All Data
+curl -X POST https://your-domain.vercel.app/api/activity/admin \
+  -H "Content-Type: application/json" \
+  -d '{"action": "reset"}'
+```
+
+```bash Clear Participants
+curl -X POST https://your-domain.vercel.app/api/activity/admin \
+  -H "Content-Type: application/json" \
+  -d '{"action": "clear-participants"}'
+```
+
+```javascript JavaScript
+const response = await fetch('/api/activity/admin', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ action: 'start' })
+});
+const data = await response.json();
+```
+</CodeGroup>
+
+## Example Responses
+
+### Start/Next Round Success
+
+```json
+{
+  "success": true,
+  "round": 1,
+  "topic": "Who in this class would you want as your teammate through a zombie apocalypse?",
+  "pairingCount": 5
+}
+```
+
+### Reset Success
+
+```json
+{
+  "success": true,
+  "message": "All data has been reset"
+}
+```
+
+### Clear Participants Success
+
+```json
+{
+  "success": true,
+  "message": "All participants have been cleared"
+}
+```
+
+## Error Responses
+
+<Expandable title="400 Bad Request - Not Enough Participants">
+```json
+{
+  "error": "At least 2 participants required"
+}
+```
+Returned when trying to start/next with fewer than 2 active participants.
+</Expandable>
+
+<Expandable title="400 Bad Request - Invalid Action">
+```json
+{
+  "error": "Invalid action"
+}
+```
+Returned when the `action` parameter is not one of the valid values.
+</Expandable>
+
+<Expandable title="405 Method Not Allowed">
+```json
+{
+  "error": "Method not allowed"
+}
+```
+Returned when using HTTP methods other than POST.
+</Expandable>
+
+<Expandable title="500 Internal Server Error - Database Not Configured">
+```json
+{
+  "error": "Database not configured"
+}
+```
+Returned when the `DATABASE_URL` environment variable is not set.
+</Expandable>
+
+<Expandable title="500 Internal Server Error - Action Failed">
+```json
+{
+  "error": "Admin action failed",
+  "details": "Specific error message"
+}
+```
+Returned when a database error occurs during the admin action.
+</Expandable>
+
+## Action Details
+
+### `start` and `next`
+
+Both actions perform similar operations:
+
+1. Increment the round number (starting from 0)
+2. Assign a topic from the predefined topic rotation
+3. Shuffle all active participants (seen within last 5 minutes)
+4. Create random pairings
+5. Set `is_active` to `true`
+6. Update `current_round` and `current_topic` in activity state
+
+<Note>
+  **Topic Rotation**: Topics cycle through a predefined list. The topic for each round is determined by: `TOPICS[(round - 1) % TOPICS.length]`
+</Note>
+
+<Note>
+  **Odd Participants**: If there's an odd number of participants, the last person is paired with a random participant from the existing pairings.
+</Note>
+
+### Predefined Topics
+
+The system rotates through these discussion topics:
+
+1. Who in this class would you want as your teammate through a zombie apocalypse?
+2. If you could go back and redo your childhood, would you? What would you change?
+3. If a behaviour you considered completely normal was actually listed as a symptom of a mental disorder, would that change your perspective of the behaviour or the diagnosis?
+4. Would you rather lose all your memories or never be able to make new ones?
+5. If someone steals out of necessity rather than greed, should they still be punished the same way?
+6. If aliens invaded the Earth and we needed to nominate one person from our class to negotiate with them, who would that be?
+
+### `reset`
+
+Completely resets the activity:
+
+1. Sets `is_active` to `false`
+2. Sets `current_round` to `0`
+3. Sets `current_topic` to `NULL`
+4. Deletes all pairings
+5. Deletes all participants
+
+### `clear-participants`
+
+Clears participants without resetting the activity state:
+
+1. Deletes all participants
+2. Deletes pairings for the current round only
+3. Keeps `is_active`, `current_round`, and `current_topic` intact
+
+## Database Impact
+
+<CardGroup cols={2}>
+  <Card title="start/next">
+    - Updates `activity_state` table
+    - Inserts multiple rows into `pairings` table
+    - Reads from `participants` table
+  </Card>
+  
+  <Card title="reset">
+    - Updates `activity_state` table
+    - Deletes all rows from `pairings` table
+    - Deletes all rows from `participants` table
+  </Card>
+  
+  <Card title="clear-participants">
+    - Deletes all rows from `participants` table
+    - Deletes current round rows from `pairings` table
+  </Card>
+</CardGroup>
+
+## Use Cases
+
+- **Session Management**: Start and progress through discussion rounds
+- **Fresh Start**: Reset all data between class sessions
+- **Participant Management**: Clear participants while keeping round state
+- **Testing**: Reset and clear data during development

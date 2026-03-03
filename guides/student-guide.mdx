@@ -1,0 +1,341 @@
+---
+title: Student guide
+description: Complete guide for students participating in activities and exploring learning modules
+---
+
+## Getting started
+
+This guide will walk you through everything you need to know as a student using the Schizophrenia Seminar platform.
+
+## Joining a live activity
+
+Your instructor will invite you to participate in a live socialization experiment designed to explore diagnostic challenges.
+
+<Steps>
+  <Step title="Scan the QR code">
+    Your instructor will display a QR code on the projector or screen. Use your smartphone camera to scan it.
+    
+    <Info>
+      Most modern smartphones can scan QR codes directly from the camera app without needing a separate app.
+    </Info>
+    
+    Alternatively, you can manually navigate to the URL displayed below the QR code (typically `[domain]/activity`).
+  </Step>
+  
+  <Step title="Enter your name">
+    You'll see a join screen with a name input field.
+    
+    Enter your first and last name and click **Enter Lobby**.
+    
+    <Tip>
+      Your name will be visible to other participants and your instructor, so use your real name.
+    </Tip>
+  </Step>
+  
+  <Step title="Wait in the lobby">
+    After joining, you'll enter the lobby and see:
+    
+    - A "Waiting for Instructor" message
+    - A grid showing all participants who have joined
+    - Your own name highlighted in purple
+    - A live participant count in the header
+    
+    Stay on this screen while your instructor prepares to start the activity.
+  </Step>
+  
+  <Step title="Activity begins">
+    When your instructor starts the activity, your screen will automatically update to show:
+    
+    - The current round number
+    - Your partner's name
+    - A conversation topic
+    - A list of all participants
+    
+    You'll be randomly paired with another student.
+  </Step>
+  
+  <Step title="Engage with your partner">
+    Find your assigned partner in the room and discuss the provided topic.
+    
+    The topics are designed to stimulate discussion and demonstrate how diagnostic criteria might apply to normal behaviors.
+  </Step>
+  
+  <Step title="Switch partners">
+    When your instructor advances to the next round, your screen will update with:
+    
+    - A new partner name
+    - A new conversation topic
+    - An incremented round number
+    
+    Find your new partner and continue the discussion.
+  </Step>
+</Steps>
+
+## Understanding the activity interface
+
+### Lobby screen
+
+While waiting for the activity to start, you'll see:
+
+```
+┌─────────────────────────────┐
+│  Waiting for Instructor     │
+│  The activity will begin    │
+│  shortly                    │
+│                             │
+│  In Lobby                   │
+│  ┌──────┐ ┌──────┐         │
+│  │ You  │ │ Alex │         │
+│  └──────┘ └──────┘         │
+│  ┌──────┐ ┌──────┐         │
+│  │ Sara │ │ Mike │         │
+│  └──────┘ └──────┘         │
+└─────────────────────────────┘
+```
+
+Your name appears in purple to help you identify yourself in the list.
+
+### Active screen
+
+Once the activity starts:
+
+```
+┌─────────────────────────────┐
+│  Round                      │
+│  1                          │
+└─────────────────────────────┘
+
+┌─────────────────────────────┐
+│  Your Partner               │
+│  Alex Johnson               │
+│                             │
+│  Topic                      │
+│  Who in this class would    │
+│  you want as your teammate  │
+│  through a zombie           │
+│  apocalypse?                │
+└─────────────────────────────┘
+
+┌─────────────────────────────┐
+│  All Participants           │
+│  You    Alex    Sara  Mike  │
+└─────────────────────────────┘
+```
+
+## Session persistence
+
+The platform remembers your registration even if you accidentally close the tab or refresh the page.
+
+### How it works
+
+When you join, the platform stores:
+- Your participant ID in localStorage
+- Your name in localStorage
+- A unique session ID for your device
+
+If you refresh the page, you'll automatically rejoin without re-entering your name.
+
+<Warning>
+  If your instructor performs a "Full Reset," you'll see a notification and need to re-register with your name.
+</Warning>
+
+## Heartbeat system
+
+Your device automatically sends a "heartbeat" signal to the server every 15 seconds to indicate you're still active.
+
+This ensures:
+- You remain in the participant list
+- You continue to receive pairing updates
+- The instructor knows you're connected
+
+<Info>
+  If you don't send a heartbeat for 5 minutes, you'll be considered inactive and won't be included in new pairings. Simply refresh the page to rejoin.
+</Info>
+
+## Handling common scenarios
+
+### What if I arrive late?
+
+If the activity has already started:
+
+1. Scan the QR code and enter your name
+2. You'll immediately join the current round
+3. You may not have a partner in the current round
+4. You'll be paired in the next round when the instructor clicks "Switch Partners"
+
+### What if my partner is absent?
+
+If your assigned partner is not in the room:
+
+1. Raise your hand to notify the instructor
+2. The instructor can manually reassign you to a different partner
+3. Your screen will update with the new partner's name within a few seconds
+
+### What if there's an odd number of students?
+
+If there's an odd number of participants, one student will be paired with someone who already has a partner, creating a group of three.
+
+All three students should participate in the conversation together.
+
+### What if I lose connection?
+
+If you lose internet connection:
+
+1. Your screen will stop updating
+2. Reconnect to WiFi or mobile data
+3. Refresh the page
+4. You'll automatically rejoin without re-entering your name
+5. Your pairing information will update within 3 seconds
+
+### What if I want to reset my registration?
+
+If you need to change your name or start fresh, you can manually clear your browser data:
+
+1. Open your browser's developer tools (usually F12)
+2. Go to the Application or Storage tab
+3. Find localStorage
+4. Delete the items starting with `psych_`
+5. Refresh the page
+6. You'll be prompted to enter your name again
+
+<Tip>
+  Most students won't need to do this. Just ask your instructor to perform a "Clear Participants" action instead.
+</Tip>
+
+## Exploring learning modules
+
+Beyond the live activity, the platform offers comprehensive learning resources.
+
+### Accessing the Learn page
+
+From the home screen, click the **Learn** card to access educational content.
+
+### DSM-5 module
+
+The DSM-5 tab presents the five diagnostic criteria for schizophrenia:
+
+1. **Hallucinations** - Experiencing sensations that aren't real
+2. **Delusions** - Strongly held false beliefs
+3. **Disorganized Speech** - Difficulty organizing thoughts
+4. **Disorganized Motor Behavior** - Unpredictable physical behavior
+5. **Negative Symptoms** - Reduced motivation and flat affect
+
+Each criterion includes a clear explanation to help you understand the diagnostic process.
+
+### Case Study module
+
+The Case Study tab displays visual case files showing patient information and diagnostic examples.
+
+**Features:**
+- Scroll through multiple case images
+- Click the zoom icon in the top-right to view fullscreen
+- Press ESC or click outside to exit fullscreen
+- Images animate into view as you scroll
+
+<Info>
+  Case studies help you apply DSM-5 criteria to realistic scenarios, preparing you for exam questions.
+</Info>
+
+### Treatment module
+
+The Treatment tab organizes schizophrenia treatments using a biopsychosocial approach:
+
+**Biological treatments:**
+- Antipsychotic medications (typical and atypical)
+- Side effect management
+
+**Cognitive treatments:**
+- Cognitive Behavioral Therapy (CBT)
+- Family therapy
+- Social skills training
+
+**Social treatments:**
+- Supported employment programs
+- Community support services
+- Psychoeducation
+
+<Note>
+  There's no objective cure for schizophrenia, but these treatments help manage symptoms and improve quality of life.
+</Note>
+
+## Using the Exam Revision Hub
+
+The Exam Revision Hub provides FADs (Flaws and Debates), research studies, and exam tips.
+
+### Accessing the hub
+
+From the home screen, click the **Exam Revision Hub** card.
+
+### Research studies
+
+The hub includes two key studies:
+
+**Rosenhan et al. (1973)**
+- Tested if psychiatrists could distinguish sane from insane individuals
+- 8 pseudopatients feigned hearing voices to gain admission to hospitals
+- All were diagnosed with schizophrenia despite behaving normally
+- Highlighted validity issues in psychiatric diagnosis
+
+**Copeland et al. (1971)**
+- Compared diagnostic patterns between US and UK psychiatrists
+- 69% of US psychiatrists diagnosed schizophrenia vs. 2% of UK psychiatrists for identical cases
+- Demonstrated cultural influence on diagnosis
+
+Each study includes:
+- Aim
+- Method
+- Procedure
+- Results
+- Conclusion
+- Real-world applications
+
+### Exam tips
+
+The hub provides four critical exam strategies:
+
+1. **Always look back on the command term** - Ensure you're answering the significance of FADs
+2. **Consider historical context** - Evaluate whether findings still apply with modern DSM versions
+3. **Demonstrate exceptional understanding** - Discuss schemas and heuristics in FAD development
+4. **Avoid 'proven' language** - Use "suggests" or "supports" instead
+
+<Tip>
+  Review these tips before exams to ensure your responses meet IB Psychology mark scheme requirements.
+</Tip>
+
+## Mobile experience
+
+The platform is optimized for mobile devices, allowing you to:
+
+- Join activities from your smartphone
+- View learning modules on any screen size
+- Zoom into case study images on mobile
+- Navigate easily with thumb-friendly tap targets
+
+<Info>
+  The mobile-first design ensures all features work seamlessly on phones, tablets, and computers.
+</Info>
+
+## Privacy and data
+
+The platform stores minimal data:
+
+- Your name (visible to instructor and participants)
+- Your participant ID (a random number)
+- Your session ID (to prevent duplicates)
+- Your last activity timestamp (for the heartbeat system)
+
+**Data retention:**
+- Participant data is deleted when the instructor performs a reset
+- No data persists between class sessions
+- No personal information beyond your name is collected
+
+## Getting help
+
+If you encounter issues:
+
+1. **Technical problems** - Raise your hand to notify the instructor
+2. **Partner not found** - Ask the instructor to check pairings
+3. **Screen not updating** - Refresh the page
+4. **Can't scan QR code** - Manually type the URL shown below the code
+
+Your instructor has full visibility into the participant list and can help troubleshoot any issues.

@@ -1,0 +1,146 @@
+---
+title: Participant Heartbeat
+description: Maintain participant presence in the activity session
+---
+
+## Endpoint
+
+```
+POST /api/activity/heartbeat
+```
+
+Updates the participant's `last_seen` timestamp to indicate they are still active in the session. Participants who haven't sent a heartbeat within the last 5 minutes are considered inactive and won't appear in the participants list.
+
+## Request Body
+
+<ParamField path="participantId" type="number" required>
+  The unique ID of the participant (obtained from the `/api/activity/join` endpoint)
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  Always `true` when the heartbeat is successfully recorded
+</ResponseField>
+
+## Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-domain.vercel.app/api/activity/heartbeat \
+  -H "Content-Type: application/json" \
+  -d '{"participantId": 42}'
+```
+
+```javascript JavaScript
+const response = await fetch('/api/activity/heartbeat', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ participantId: 42 })
+});
+const data = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.post(
+  'https://your-domain.vercel.app/api/activity/heartbeat',
+  json={'participantId': 42}
+)
+data = response.json()
+```
+</CodeGroup>
+
+## Example Response
+
+```json
+{
+  "success": true
+}
+```
+
+## Error Responses
+
+<Expandable title="400 Bad Request - Missing Participant ID">
+```json
+{
+  "error": "Participant ID required"
+}
+```
+Returned when `participantId` is not provided in the request body.
+</Expandable>
+
+<Expandable title="405 Method Not Allowed">
+```json
+{
+  "error": "Method not allowed"
+}
+```
+Returned when using HTTP methods other than POST.
+</Expandable>
+
+<Expandable title="500 Internal Server Error - Database Not Configured">
+```json
+{
+  "error": "Database not configured"
+}
+```
+Returned when the `DATABASE_URL` environment variable is not set.
+</Expandable>
+
+<Expandable title="500 Internal Server Error - Heartbeat Failed">
+```json
+{
+  "error": "Heartbeat failed"
+}
+```
+Returned when a database error occurs during the heartbeat update.
+</Expandable>
+
+## Behavior Notes
+
+<Note>
+  **Heartbeat Interval**: Clients should send heartbeats at regular intervals (recommended: every 30-60 seconds) to maintain their active status.
+</Note>
+
+<Warning>
+  **5-Minute Timeout**: Participants are considered inactive if they haven't sent a heartbeat within the last 5 minutes. Inactive participants are excluded from the `/api/activity/state` participants list.
+</Warning>
+
+## Implementation Example
+
+```javascript
+// Send heartbeat every 30 seconds
+const participantId = 42; // Obtained from join endpoint
+
+const sendHeartbeat = async () => {
+  try {
+    await fetch('/api/activity/heartbeat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ participantId })
+    });
+  } catch (error) {
+    console.error('Heartbeat failed:', error);
+  }
+};
+
+// Start heartbeat interval
+const heartbeatInterval = setInterval(sendHeartbeat, 30000);
+
+// Clean up on component unmount or page close
+window.addEventListener('beforeunload', () => {
+  clearInterval(heartbeatInterval);
+});
+```
+
+## Database Impact
+
+This endpoint updates the `last_seen` column in the `participants` table to `CURRENT_TIMESTAMP` for the specified participant ID.
+
+## Use Cases
+
+- **Presence Indicator**: Maintain participant's active status in the session
+- **Auto-Cleanup**: Automatically remove inactive participants from the active list
+- **Connection Monitoring**: Track which participants are still connected to the session

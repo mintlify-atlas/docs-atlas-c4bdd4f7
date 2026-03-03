@@ -1,0 +1,225 @@
+---
+title: Database Schema
+description: PostgreSQL database schema for the Schizophrenia Seminar activity platform
+---
+
+## Overview
+
+The Schizophrenia Seminar API uses Neon PostgreSQL with three main tables to manage participants, activity state, and pairings.
+
+## Tables
+
+### `participants`
+
+Stores information about participants in the activity.
+
+<ParamField path="id" type="SERIAL PRIMARY KEY">
+  Auto-incrementing unique identifier for each participant
+</ParamField>
+
+<ParamField path="name" type="TEXT NOT NULL">
+  The participant's display name
+</ParamField>
+
+<ParamField path="session_id" type="TEXT">
+  Unique session identifier used to track the same participant across page reloads
+</ParamField>
+
+<ParamField path="last_seen" type="TIMESTAMP">
+  Timestamp of the participant's last heartbeat. Defaults to `CURRENT_TIMESTAMP`.
+</ParamField>
+
+<ParamField path="created_at" type="TIMESTAMP">
+  Timestamp when the participant first joined. Defaults to `CURRENT_TIMESTAMP`.
+</ParamField>
+
+**SQL Definition:**
+```sql
+CREATE TABLE participants (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  session_id TEXT,
+  last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+### `activity_state`
+
+Stores the global state of the activity. This is a singleton table with only one row (id = 1).
+
+<ParamField path="id" type="INTEGER PRIMARY KEY">
+  Always `1` (singleton record). Default value is `1`.
+</ParamField>
+
+<ParamField path="is_active" type="BOOLEAN">
+  Whether the activity is currently active. Defaults to `false`.
+</ParamField>
+
+<ParamField path="current_round" type="INTEGER">
+  The current round number. `0` when inactive. Defaults to `0`.
+</ParamField>
+
+<ParamField path="current_topic" type="TEXT">
+  The discussion topic for the current round. `NULL` when inactive.
+</ParamField>
+
+<ParamField path="updated_at" type="TIMESTAMP">
+  Timestamp of the last state update. Defaults to `CURRENT_TIMESTAMP`.
+</ParamField>
+
+**SQL Definition:**
+```sql
+CREATE TABLE activity_state (
+  id INTEGER PRIMARY KEY DEFAULT 1,
+  is_active BOOLEAN DEFAULT false,
+  current_round INTEGER DEFAULT 0,
+  current_topic TEXT,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Initialize with default values
+INSERT INTO activity_state (id, is_active, current_round, current_topic)
+VALUES (1, false, 0, NULL)
+ON CONFLICT (id) DO NOTHING;
+```
+
+### `pairings`
+
+Stores participant pairings for each round.
+
+<ParamField path="id" type="SERIAL PRIMARY KEY">
+  Auto-incrementing unique identifier for each pairing
+</ParamField>
+
+<ParamField path="round_number" type="INTEGER NOT NULL">
+  The round number for this pairing
+</ParamField>
+
+<ParamField path="participant_a_id" type="INTEGER">
+  Foreign key to `participants.id` for the first participant in the pair. Cascades on delete.
+</ParamField>
+
+<ParamField path="participant_b_id" type="INTEGER">
+  Foreign key to `participants.id` for the second participant in the pair. Cascades on delete.
+</ParamField>
+
+<ParamField path="topic" type="TEXT">
+  The discussion topic assigned to this pairing
+</ParamField>
+
+<ParamField path="created_at" type="TIMESTAMP">
+  Timestamp when the pairing was created. Defaults to `CURRENT_TIMESTAMP`.
+</ParamField>
+
+**SQL Definition:**
+```sql
+CREATE TABLE pairings (
+  id SERIAL PRIMARY KEY,
+  round_number INTEGER NOT NULL,
+  participant_a_id INTEGER REFERENCES participants(id) ON DELETE CASCADE,
+  participant_b_id INTEGER REFERENCES participants(id) ON DELETE CASCADE,
+  topic TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+## Relationships
+
+```mermaid
+erDiagram
+    participants ||--o{ pairings : "participant_a"
+    participants ||--o{ pairings : "participant_b"
+    
+    participants {
+        SERIAL id PK
+        TEXT name
+        TEXT session_id
+        TIMESTAMP last_seen
+        TIMESTAMP created_at
+    }
+    
+    activity_state {
+        INTEGER id PK
+        BOOLEAN is_active
+        INTEGER current_round
+        TEXT current_topic
+        TIMESTAMP updated_at
+    }
+    
+    pairings {
+        SERIAL id PK
+        INTEGER round_number
+        INTEGER participant_a_id FK
+        INTEGER participant_b_id FK
+        TEXT topic
+        TIMESTAMP created_at
+    }
+```
+
+## Setup Script
+
+The database can be initialized using the setup script at `scripts/setup-db.js`:
+
+```bash
+npm run setup-db
+```
+
+This script:
+1. Creates all three tables if they don't exist
+2. Adds missing columns to existing tables (for migrations)
+3. Initializes the `activity_state` table with default values
+
+<Note>
+  The setup script uses `IF NOT EXISTS` and `ON CONFLICT DO NOTHING` clauses to safely run on existing databases without losing data.
+</Note>
+
+## Indexes
+
+While no explicit indexes are defined in the schema, consider adding these indexes for better performance on large datasets:
+
+```sql
+-- Speed up participant lookups by session_id
+CREATE INDEX idx_participants_session_id ON participants(session_id);
+
+-- Speed up active participant queries
+CREATE INDEX idx_participants_last_seen ON participants(last_seen DESC);
+
+-- Speed up pairing lookups by round
+CREATE INDEX idx_pairings_round ON pairings(round_number);
+```
+
+## Data Lifecycle
+
+<Steps>
+  <Step title="Participant Joins">
+    A new row is inserted into `participants` with `last_seen` = current time
+  </Step>
+  
+  <Step title="Heartbeats">
+    The participant's `last_seen` timestamp is updated regularly
+  </Step>
+  
+  <Step title="Admin Starts Round">
+    - `activity_state` is updated with new round number and topic
+    - Multiple `pairings` are created for active participants
+  </Step>
+  
+  <Step title="Participant Goes Inactive">
+    Participants with `last_seen` > 5 minutes ago are excluded from queries (not deleted)
+  </Step>
+  
+  <Step title="Admin Resets">
+    All `participants` and `pairings` are deleted, `activity_state` is reset
+  </Step>
+</Steps>
+
+## Cascade Deletes
+
+The `pairings` table has `ON DELETE CASCADE` constraints:
+
+<Warning>
+  When a participant is deleted from the `participants` table, all their pairings are automatically deleted from the `pairings` table.
+</Warning>
+
+This ensures referential integrity and prevents orphaned pairings.

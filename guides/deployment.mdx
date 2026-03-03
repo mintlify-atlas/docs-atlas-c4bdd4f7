@@ -1,0 +1,618 @@
+---
+title: Deployment guide
+description: Deploy the Schizophrenia Seminar platform with database setup, environment variables, and Vercel deployment
+---
+
+## Prerequisites
+
+Before deploying, ensure you have:
+
+- A [Neon](https://neon.tech) account for PostgreSQL database
+- A [Vercel](https://vercel.com) account for hosting
+- Git installed locally
+- Node.js 18+ and npm installed
+
+## Architecture overview
+
+The Schizophrenia Seminar platform consists of:
+
+- **Frontend**: React application built with Vite
+- **Backend**: Serverless API functions
+- **Database**: Neon serverless PostgreSQL
+- **Deployment**: Vercel with automatic builds
+
+```
+┌─────────────┐
+│   Vercel    │
+│  (Hosting)  │
+└──────┬──────┘
+       │
+       ├─── React Frontend (Vite)
+       │
+       ├─── API Routes (/api/activity/*)
+       │
+       └─── Serverless Functions
+              |
+              ▼
+       ┌─────────────┐
+       │    Neon     │
+       │ (PostgreSQL)│
+       └─────────────┘
+```
+
+## Step 1: Database setup
+
+### Create a Neon project
+
+<Steps>
+  <Step title="Sign up for Neon">
+    Go to [neon.tech](https://neon.tech) and create a free account.
+  </Step>
+  
+  <Step title="Create a new project">
+    Click **New Project** and configure:
+    - Project name: `schizophrenia-seminar`
+    - Region: Choose closest to your location
+    - PostgreSQL version: 15 or higher
+  </Step>
+  
+  <Step title="Copy connection string">
+    After creation, copy the connection string from the dashboard.
+    
+    It will look like:
+    ```
+    postgres://username:password@host.neon.tech/dbname?sslmode=require
+    ```
+    
+    <Warning>
+      Keep this connection string secure. Never commit it to version control.
+    </Warning>
+  </Step>
+</Steps>
+
+### Initialize database schema
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone <repository-url>
+    cd schizophrenia-seminar
+    ```
+  </Step>
+  
+  <Step title="Install dependencies">
+    ```bash
+    npm install
+    ```
+  </Step>
+  
+  <Step title="Create .env file">
+    Create a `.env` file in the root directory:
+    
+    ```bash
+    DATABASE_URL=your_neon_connection_string_here
+    ADMIN_PASSWORD=your_chosen_admin_password_here
+    ```
+    
+    Replace the values with your actual Neon connection string and desired admin password.
+  </Step>
+  
+  <Step title="Run database setup script">
+    ```bash
+    npm run setup-db
+    ```
+    
+    This executes `/scripts/setup-db.js`, which creates three tables:
+    
+    **participants:**
+    ```sql
+    CREATE TABLE IF NOT EXISTS participants (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      session_id TEXT,
+      last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    ```
+    
+    **activity_state:**
+    ```sql
+    CREATE TABLE IF NOT EXISTS activity_state (
+      id INTEGER PRIMARY KEY DEFAULT 1,
+      is_active BOOLEAN DEFAULT false,
+      current_round INTEGER DEFAULT 0,
+      current_topic TEXT,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    ```
+    
+    **pairings:**
+    ```sql
+    CREATE TABLE IF NOT EXISTS pairings (
+      id SERIAL PRIMARY KEY,
+      round_number INTEGER NOT NULL,
+      participant_a_id INTEGER REFERENCES participants(id) ON DELETE CASCADE,
+      participant_b_id INTEGER REFERENCES participants(id) ON DELETE CASCADE,
+      topic TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    ```
+  </Step>
+  
+  <Step title="Verify schema creation">
+    You should see:
+    ```
+    Setting up database...
+    Database setup complete.
+    ```
+    
+    <Info>
+      The script is idempotent and safe to run multiple times. It uses `IF NOT EXISTS` to prevent errors.
+    </Info>
+  </Step>
+</Steps>
+
+## Step 2: Environment variables
+
+The platform requires two environment variables:
+
+### DATABASE_URL
+
+**Purpose:** Connects to the Neon PostgreSQL database
+
+**Format:** 
+```
+postgres://username:password@host.neon.tech/dbname?sslmode=require
+```
+
+**Where to get it:** Neon dashboard > Project settings > Connection string
+
+### ADMIN_PASSWORD
+
+**Purpose:** Authenticates instructors to access the admin dashboard
+
+**Format:** Any string (recommend 12+ characters with mixed case, numbers, symbols)
+
+**Example:**
+```
+ADMIN_PASSWORD=MySecurePass123!
+```
+
+<Warning>
+  Choose a strong password and share it only with authorized instructors. This password provides full control over the activity system.
+</Warning>
+
+## Step 3: Local development (optional)
+
+Test the platform locally before deploying:
+
+<Steps>
+  <Step title="Start development server">
+    ```bash
+    npm run dev
+    ```
+    
+    This starts Vite on `http://localhost:5173`.
+  </Step>
+  
+  <Step title="Test API routes">
+    Vercel CLI is needed for serverless functions in development:
+    
+    ```bash
+    npm install -g vercel
+    vercel dev
+    ```
+    
+    This runs both frontend and API routes locally.
+  </Step>
+  
+  <Step title="Access the application">
+    - Frontend: `http://localhost:3000`
+    - API routes: `http://localhost:3000/api/activity/*`
+  </Step>
+  
+  <Step title="Test features">
+    - Join activity as a student
+    - Access admin dashboard with your `ADMIN_PASSWORD`
+    - Start an activity and test pairing
+    - Explore learning modules
+  </Step>
+</Steps>
+
+## Step 4: Vercel deployment
+
+### Deploy via Vercel dashboard
+
+<Steps>
+  <Step title="Push code to GitHub">
+    Ensure your code is in a GitHub repository:
+    
+    ```bash
+    git add .
+    git commit -m "Initial commit"
+    git push origin main
+    ```
+  </Step>
+  
+  <Step title="Import to Vercel">
+    1. Go to [vercel.com/new](https://vercel.com/new)
+    2. Click **Import Git Repository**
+    3. Select your repository
+    4. Click **Import**
+  </Step>
+  
+  <Step title="Configure project">
+    Vercel will auto-detect the Vite framework based on `vercel.json`:
+    
+    ```json
+    {
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist",
+      "devCommand": "npm run dev",
+      "installCommand": "npm install",
+      "framework": "vite"
+    }
+    ```
+    
+    <Info>
+      No manual configuration needed. Vercel reads this file automatically.
+    </Info>
+  </Step>
+  
+  <Step title="Add environment variables">
+    In the Vercel project settings:
+    
+    1. Go to **Settings** > **Environment Variables**
+    2. Add `DATABASE_URL` with your Neon connection string
+    3. Add `ADMIN_PASSWORD` with your chosen password
+    4. Select all environments (Production, Preview, Development)
+    5. Click **Save**
+    
+    <Warning>
+      Ensure both variables are set for Production environment at minimum.
+    </Warning>
+  </Step>
+  
+  <Step title="Deploy">
+    Click **Deploy**. Vercel will:
+    
+    1. Install dependencies
+    2. Build the Vite application
+    3. Deploy serverless functions
+    4. Assign a production URL
+    
+    <Tip>
+      First deployment takes 2-3 minutes. Subsequent deployments are faster.
+    </Tip>
+  </Step>
+  
+  <Step title="Verify deployment">
+    Once complete, click **Visit** to access your deployed application.
+    
+    Test:
+    - Homepage loads correctly
+    - Admin dashboard is accessible with password
+    - Learning modules display content
+  </Step>
+</Steps>
+
+### Deploy via Vercel CLI
+
+Alternatively, deploy from the command line:
+
+<Steps>
+  <Step title="Install Vercel CLI">
+    ```bash
+    npm install -g vercel
+    ```
+  </Step>
+  
+  <Step title="Login to Vercel">
+    ```bash
+    vercel login
+    ```
+    
+    Follow the prompts to authenticate.
+  </Step>
+  
+  <Step title="Deploy to production">
+    ```bash
+    vercel --prod
+    ```
+    
+    The CLI will:
+    - Link to your Vercel project (or create new)
+    - Upload code
+    - Build and deploy
+    - Display the production URL
+  </Step>
+  
+  <Step title="Set environment variables">
+    ```bash
+    vercel env add DATABASE_URL production
+    vercel env add ADMIN_PASSWORD production
+    ```
+    
+    Paste the values when prompted.
+  </Step>
+</Steps>
+
+## Step 5: Post-deployment verification
+
+<Steps>
+  <Step title="Test student flow">
+    1. Navigate to your production URL
+    2. Click **Activity**
+    3. Enter a test name and join
+    4. Verify you enter the lobby
+  </Step>
+  
+  <Step title="Test admin flow">
+    1. Navigate to `/admin`
+    2. Enter your `ADMIN_PASSWORD`
+    3. Verify QR code displays
+    4. Start an activity with test participants
+  </Step>
+  
+  <Step title="Test learning modules">
+    1. Click **Learn** from homepage
+    2. Verify DSM-5 criteria display
+    3. Check case study images load
+    4. Review treatment content
+  </Step>
+  
+  <Step title="Test real-time updates">
+    1. Open two browser windows (or devices)
+    2. Join as a student in both
+    3. Start activity in admin
+    4. Verify both students see pairings within 3 seconds
+  </Step>
+</Steps>
+
+## Configuration files
+
+### vercel.json
+
+Defines Vercel build and routing configuration:
+
+```json
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "devCommand": "npm run dev",
+  "installCommand": "npm install",
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/((?!api).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
+```
+
+**Key sections:**
+- `buildCommand`: Runs `vite build` to create production bundle
+- `outputDirectory`: Specifies `dist` folder for built files
+- `framework`: Tells Vercel to use Vite optimizations
+- `rewrites`: Routes all non-API requests to `index.html` for client-side routing
+
+### package.json scripts
+
+```json
+{
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "setup-db": "node scripts/setup-db.js"
+  }
+}
+```
+
+- `dev`: Starts local development server
+- `build`: Creates production build in `/dist`
+- `preview`: Previews production build locally
+- `setup-db`: Initializes database schema
+
+## API routes structure
+
+Serverless functions are located in `/api/activity/`:
+
+```
+api/
+└── activity/
+    ├── admin.js          # Start, next, reset actions
+    ├── auth.js           # Admin authentication
+    ├── heartbeat.js      # Student heartbeat tracking
+    ├── join.js           # Student registration
+    ├── pairings.js       # Fetch current pairings
+    ├── state.js          # Get activity state
+    └── update-pairing.js # Manual pairing adjustment
+```
+
+Each file exports a default function with signature:
+
+```javascript
+export default async function handler(req, res) {
+  // Handle request
+}
+```
+
+<Info>
+  Vercel automatically converts these to serverless functions and makes them available at `/api/activity/*` endpoints.
+</Info>
+
+## Dependency overview
+
+### Backend dependencies
+
+```json
+{
+  "@neondatabase/serverless": "^0.10.4",  // Neon PostgreSQL client
+  "dotenv": "^16.4.7"                      // Environment variable loading
+}
+```
+
+### Frontend dependencies
+
+```json
+{
+  "react": "^18.2.0",                      // UI library
+  "react-dom": "^18.2.0",                  // DOM rendering
+  "react-router-dom": "^7.6.0",            // Client-side routing
+  "@tanstack/react-query": "^5.72.2",     // Server state management
+  "lucide-react": "0.358.0",               // Icon library
+  "qrcode.react": "^4.2.0",                // QR code generation
+  "sonner": "^2.0.3"                       // Toast notifications
+}
+```
+
+## Troubleshooting
+
+### Build failures
+
+**Issue:** Vercel build fails
+
+**Solutions:**
+- Check build logs in Vercel dashboard
+- Verify `package.json` scripts are correct
+- Ensure all dependencies are listed (not just devDependencies for required packages)
+- Run `npm run build` locally to test
+
+### Database connection errors
+
+**Issue:** API routes return "Database not configured"
+
+**Solutions:**
+- Verify `DATABASE_URL` is set in Vercel environment variables
+- Ensure the connection string includes `?sslmode=require`
+- Check Neon project is active and not paused
+- Test connection string locally
+
+### API routes not working
+
+**Issue:** 404 errors on `/api/activity/*` routes
+
+**Solutions:**
+- Ensure files are in `/api/activity/` directory
+- Check each file exports a default function
+- Verify `vercel.json` rewrites don't conflict
+- Redeploy to ensure functions are uploaded
+
+### Environment variables not updating
+
+**Issue:** Changed environment variables but application still uses old values
+
+**Solutions:**
+- Go to Vercel dashboard > Settings > Environment Variables
+- Verify the values are correct for Production environment
+- Trigger a new deployment (changes require redeployment)
+- Clear browser cache and test again
+
+### Real-time updates not working
+
+**Issue:** Student screens don't update when admin changes state
+
+**Solutions:**
+- Check browser console for network errors
+- Verify TanStack Query is polling correctly (check Network tab)
+- Ensure database is responding to queries
+- Test with hard refresh (Ctrl+Shift+R)
+
+## Custom domain setup (optional)
+
+<Steps>
+  <Step title="Add domain in Vercel">
+    Go to Project Settings > Domains
+  </Step>
+  
+  <Step title="Enter your domain">
+    Add your custom domain (e.g., `schizophrenia-seminar.yourdomain.com`)
+  </Step>
+  
+  <Step title="Update DNS records">
+    Follow Vercel's instructions to add DNS records at your domain registrar:
+    - A record pointing to Vercel's IP
+    - CNAME record for www subdomain
+  </Step>
+  
+  <Step title="Wait for DNS propagation">
+    This can take up to 48 hours but usually completes in minutes.
+  </Step>
+  
+  <Step title="Verify SSL certificate">
+    Vercel automatically provisions SSL certificates via Let's Encrypt.
+  </Step>
+</Steps>
+
+## Scaling considerations
+
+The platform is designed for classroom use (20-40 students). For larger deployments:
+
+### Database scaling
+
+- Neon's free tier supports 10 GB storage and 3 GiB data transfer
+- For larger institutions, upgrade to Neon Pro for higher limits
+- Consider connection pooling for high concurrency
+
+### Vercel scaling
+
+- Free tier includes 100 GB bandwidth/month
+- Upgrade to Pro for higher limits and analytics
+- Serverless functions have 10-second execution limit (sufficient for all operations)
+
+### Real-time performance
+
+- Current polling approach (3s students, 2s admin) works for up to 50 users
+- For 100+ concurrent users, consider:
+  - Implementing WebSocket connections
+  - Using a real-time database like Firebase
+  - Deploying a dedicated server
+
+## Backup and maintenance
+
+### Database backups
+
+Neon provides automatic backups:
+- Point-in-time recovery (available on paid plans)
+- Manual backup via `pg_dump`:
+
+```bash
+pg_dump $DATABASE_URL > backup.sql
+```
+
+### Restore from backup
+
+```bash
+psql $DATABASE_URL < backup.sql
+```
+
+### Monitoring
+
+- **Vercel Analytics**: Enable in project settings for traffic insights
+- **Neon Metrics**: Monitor database queries and performance in Neon dashboard
+- **Error tracking**: Consider adding Sentry for production error monitoring
+
+## Security best practices
+
+<Warning>
+  Always follow these security guidelines for production deployments.
+</Warning>
+
+- Never commit `.env` to version control (add to `.gitignore`)
+- Use strong `ADMIN_PASSWORD` (12+ characters, mixed complexity)
+- Rotate admin password periodically
+- Enable Vercel's Authentication for preview deployments
+- Keep dependencies updated (`npm audit` regularly)
+- Use HTTPS only (Vercel enforces this automatically)
+
+## Next steps
+
+After successful deployment:
+
+1. Share the production URL with instructors
+2. Provide admin password securely (not via email)
+3. Test with a small group before classroom use
+4. Review the [instructor guide](/guides/instructor-guide) for usage instructions
+5. Consider customizing conversation topics in `/api/activity/admin.js`

@@ -1,0 +1,111 @@
+---
+title: Introduction
+description: Welcome to the Schizophrenia Seminar platform - an interactive educational tool for psychology classes
+---
+
+<img
+  className="block dark:hidden"
+  src="/images/hero-light.svg"
+  alt="Hero Light"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/hero-dark.svg"
+  alt="Hero Dark"
+/>
+
+## Welcome to Schizophrenia Seminar
+
+Schizophrenia Seminar is an interactive SaaS educational platform designed for IB Psychology classes, focusing on schizophrenia education through engaging live activities and comprehensive learning resources.
+
+### Platform overview
+
+The platform combines real-time social experiments with educational content to create a unique learning experience. Students can participate in live pairing activities that demonstrate diagnostic challenges while exploring DSM-5 criteria, research studies, and treatment approaches.
+
+<CardGroup cols={2}>
+  <Card
+    title="Student guide"
+    icon="user"
+    href="/guides/student-guide"
+  >
+    Learn how to join activities and navigate learning modules
+  </Card>
+  <Card
+    title="Instructor guide"
+    icon="chalkboard-user"
+    href="/guides/instructor-guide"
+  >
+    Set up and manage live activities for your class
+  </Card>
+  <Card
+    title="Live activity"
+    icon="users"
+    href="/features/live-activity"
+  >
+    Explore the real-time pairing and diagnostic exercise system
+  </Card>
+  <Card
+    title="Learning modules"
+    icon="book"
+    href="/features/learning-modules"
+  >
+    Browse educational content including DSM-5 criteria and case studies
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={3}>
+  <Card title="Live pairing activities" icon="repeat">
+    Real-time participant matching with rotating conversation topics designed to simulate diagnostic challenges
+  </Card>
+  <Card title="Educational content" icon="graduation-cap">
+    DSM-5 diagnostic criteria, case studies, research studies, and treatment approaches
+  </Card>
+  <Card title="Admin dashboard" icon="shield">
+    QR code generation, session management, and real-time participant tracking
+  </Card>
+  <Card title="Exam revision hub" icon="lightbulb">
+    FADs, studies, and tips for concise exam preparation
+  </Card>
+  <Card title="Mobile-first design" icon="mobile">
+    Responsive interface optimized for smartphones and tablets
+  </Card>
+  <Card title="Session persistence" icon="clock">
+    Automatic reconnection and state management for seamless experiences
+  </Card>
+</CardGroup>
+
+## Getting started
+
+<Steps>
+  <Step title="Choose your role">
+    Are you a student joining an activity or an instructor setting up a session?
+  </Step>
+  <Step title="Follow the quickstart">
+    Head to the [quickstart guide](/quickstart) for a rapid overview of how to get started
+  </Step>
+  <Step title="Explore features">
+    Learn about [live activities](/features/live-activity), [learning modules](/features/learning-modules), and [admin controls](/features/admin-controls)
+  </Step>
+</Steps>
+
+<Note>
+  This platform is specifically designed for Wood's IB Psychology classes but can be adapted for any educational setting focused on schizophrenia or abnormal psychology.
+</Note>
+
+## Platform architecture
+
+The Schizophrenia Seminar platform is built with:
+
+- **Frontend**: React with React Router for navigation
+- **State management**: TanStack Query for server state synchronization
+- **Database**: Neon serverless PostgreSQL
+- **Deployment**: Vercel with serverless functions
+- **Real-time updates**: Polling-based synchronization (3-second intervals for students, 2-second for admin)
+
+## Support and resources
+
+For deployment instructions, see the [deployment guide](/guides/deployment).
+
+For detailed usage instructions, refer to the [student guide](/guides/student-guide) or [instructor guide](/guides/instructor-guide).

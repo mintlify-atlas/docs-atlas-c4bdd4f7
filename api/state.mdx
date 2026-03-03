@@ -1,0 +1,203 @@
+---
+title: Get Activity State
+description: Retrieve current activity state, participants, and pairing information
+---
+
+## Endpoint
+
+```
+GET /api/activity/state
+```
+
+Retrieves the current state of the activity, including active participants and pairing information for the requesting participant.
+
+## Query Parameters
+
+<ParamField query="participantId" type="number">
+  The ID of the requesting participant. When provided, the response includes pairing information for this participant.
+</ParamField>
+
+## Response
+
+<ResponseField name="state" type="object">
+  The current activity state from the `activity_state` table.
+  
+  <Expandable title="state properties">
+    <ResponseField name="id" type="number">
+      Always `1` (singleton record)
+    </ResponseField>
+    
+    <ResponseField name="is_active" type="boolean">
+      Whether the activity is currently active
+    </ResponseField>
+    
+    <ResponseField name="current_round" type="number">
+      The current round number (0 when inactive)
+    </ResponseField>
+    
+    <ResponseField name="current_topic" type="string | null">
+      The discussion topic for the current round
+    </ResponseField>
+    
+    <ResponseField name="updated_at" type="timestamp">
+      Timestamp of the last state update
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="participants" type="array">
+  List of active participants who have sent a heartbeat within the last 5 minutes.
+  
+  <Expandable title="participant properties">
+    <ResponseField name="id" type="number">
+      Participant's unique ID
+    </ResponseField>
+    
+    <ResponseField name="name" type="string">
+      Participant's name
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="pairing" type="object | null">
+  Pairing information for the requesting participant. Only included when `participantId` is provided and the activity is active.
+  
+  <Expandable title="pairing properties">
+    <ResponseField name="partner_name" type="string">
+      Name of the paired partner
+    </ResponseField>
+    
+    <ResponseField name="self_name" type="string">
+      Name of the requesting participant
+    </ResponseField>
+    
+    <ResponseField name="topic" type="string">
+      Discussion topic for this pairing
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Example Request
+
+<CodeGroup>
+```bash cURL - Without Participant
+curl -X GET https://your-domain.vercel.app/api/activity/state
+```
+
+```bash cURL - With Participant
+curl -X GET "https://your-domain.vercel.app/api/activity/state?participantId=42"
+```
+
+```javascript JavaScript
+const response = await fetch('/api/activity/state?participantId=42');
+const data = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.get(
+  'https://your-domain.vercel.app/api/activity/state',
+  params={'participantId': 42}
+)
+data = response.json()
+```
+</CodeGroup>
+
+## Example Response
+
+### Active Session with Pairing
+
+```json
+{
+  "state": {
+    "id": 1,
+    "is_active": true,
+    "current_round": 2,
+    "current_topic": "If you could go back and redo your childhood, would you? What would you change?",
+    "updated_at": "2026-03-03T14:30:00.000Z"
+  },
+  "participants": [
+    { "id": 42, "name": "John Doe" },
+    { "id": 43, "name": "Jane Smith" },
+    { "id": 44, "name": "Bob Johnson" }
+  ],
+  "pairing": {
+    "partner_name": "Jane Smith",
+    "self_name": "John Doe",
+    "topic": "If you could go back and redo your childhood, would you? What would you change?"
+  }
+}
+```
+
+### Inactive Session
+
+```json
+{
+  "state": {
+    "id": 1,
+    "is_active": false,
+    "current_round": 0,
+    "current_topic": null,
+    "updated_at": "2026-03-03T14:00:00.000Z"
+  },
+  "participants": [
+    { "id": 42, "name": "John Doe" }
+  ],
+  "pairing": null
+}
+```
+
+## Error Responses
+
+<Expandable title="405 Method Not Allowed">
+```json
+{
+  "error": "Method not allowed"
+}
+```
+Returned when using HTTP methods other than GET.
+</Expandable>
+
+<Expandable title="500 Internal Server Error - Database Not Configured">
+```json
+{
+  "error": "Database not configured"
+}
+```
+Returned when the `DATABASE_URL` environment variable is not set.
+</Expandable>
+
+<Expandable title="500 Internal Server Error - Fetch Failed">
+```json
+{
+  "error": "Failed to fetch state"
+}
+```
+Returned when a database error occurs during the state retrieval.
+</Expandable>
+
+## Behavior Notes
+
+<Note>
+  **Active Participants**: Only participants who have sent a heartbeat within the last 5 minutes are included in the `participants` array.
+</Note>
+
+<Note>
+  **Requesting Participant**: If you provide a `participantId` and that participant exists in the database (even if not active), they will be included in the `participants` list in the response.
+</Note>
+
+<Warning>
+  **Pairing Availability**: The `pairing` field is only populated when:
+  1. A valid `participantId` is provided in the query
+  2. The activity `is_active` is `true`
+  3. A pairing exists for the current round
+  
+  Otherwise, `pairing` will be `null`.
+</Warning>
+
+## Use Cases
+
+- **Lobby View**: Call without `participantId` to display all active participants
+- **Participant View**: Call with `participantId` to show pairing information
+- **Polling**: Call periodically to update UI with current state (combine with heartbeat)
